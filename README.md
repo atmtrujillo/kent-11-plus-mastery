@@ -1,6 +1,12 @@
 # Kent 11+ Mastery — Adaptive AI Tutor PWA
 
-A responsive, offline-capable **Progressive Web App (PWA)** designed for Year 5/6 students (ages 9–11) preparing for the **Kent 11+ Test (GL Assessment format)**.
+A responsive, offline-capable **Progressive Web App (PWA)** designed for Year 4–6 students preparing for the **Kent 11+ Test (GL Assessment format)**.
+
+## Demo
+
+![Kent 11+ Mastery Walkthrough Demo](docs/demo.gif)
+
+> Silent HD walkthrough video (1280×800, 22s, no audio): [docs/demo.mp4](docs/demo.mp4)
 
 ## Key Features
 
