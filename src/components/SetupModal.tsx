@@ -3,6 +3,8 @@ import { Calendar, KeyRound, ShieldCheck, Sparkles, WifiOff, ArrowRight } from '
 import { createOrUpdateProfile } from '../db/seed';
 import { setStoredApiKey } from '../services/geminiService';
 import { getUpcomingKentSittings } from '../utils/examDate';
+import { AvatarId } from '../types/domain';
+import { AvatarBadge } from './AvatarBadge';
 
 interface SetupModalProps {
   onComplete: () => void;
@@ -11,6 +13,7 @@ interface SetupModalProps {
 export const SetupModal: React.FC<SetupModalProps> = ({ onComplete }) => {
   const sittings = useMemo(() => getUpcomingKentSittings(3), []);
   const [name, setName] = useState('');
+  const [avatarId, setAvatarId] = useState<AvatarId>('explorer');
   const [targetExamDate, setTargetExamDate] = useState<string>(sittings[0].isoDate);
   const [showCustomDate, setShowCustomDate] = useState(false);
   const [apiKey, setApiKey] = useState('');
@@ -18,7 +21,7 @@ export const SetupModal: React.FC<SetupModalProps> = ({ onComplete }) => {
 
   const handleSubmit = async (useOfflineOnly: boolean) => {
     setSaving(true);
-    await createOrUpdateProfile(name.trim() || 'Explorer', targetExamDate);
+    await createOrUpdateProfile(name.trim() || 'Explorer', targetExamDate, avatarId);
     if (!useOfflineOnly && apiKey.trim()) {
       setStoredApiKey(apiKey.trim());
     }
@@ -40,17 +43,47 @@ export const SetupModal: React.FC<SetupModalProps> = ({ onComplete }) => {
         </div>
 
         <div className="p-6 space-y-5">
-          <div>
-            <label className="block text-sm font-bold text-slate-700 mb-1.5">
-              Student First Name
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Maya, Oliver, Sam..."
-              className="w-full rounded-xl border-2 border-slate-200 px-4 py-3 text-base font-medium focus:outline-none focus:border-indigo-500"
-            />
+          <div className="grid sm:grid-cols-2 gap-4 items-end">
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                Student First Name
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Maya, Oliver, Sam..."
+                className="w-full rounded-xl border-2 border-slate-200 px-4 py-3 text-base font-medium focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+                Choose Starter Avatar
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: 'explorer', label: 'Explorer' },
+                    { id: 'fox', label: 'Clever Fox' },
+                  ] as const
+                ).map((av) => (
+                  <button
+                    key={av.id}
+                    type="button"
+                    onClick={() => setAvatarId(av.id)}
+                    className={`flex items-center gap-2 p-2 rounded-xl border-2 font-bold text-xs transition-all cursor-pointer ${
+                      avatarId === av.id
+                        ? 'bg-indigo-50 border-indigo-600 text-indigo-800'
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <AvatarBadge avatarId={av.id} size={34} />
+                    <span>{av.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="space-y-2">

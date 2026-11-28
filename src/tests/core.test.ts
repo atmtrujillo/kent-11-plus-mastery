@@ -9,7 +9,8 @@ import {
   selectRetentionCheckInSkills,
 } from '../services/masteryEngine';
 import { formatExamCountdown, getUpcomingKentSittings } from '../utils/examDate';
-import { DifficultyLevel, SkillMasteryRecord, SubSkillId } from '../types/domain';
+import { calculateSessionSparks, countAffordableNewUnlocks } from '../services/studioService';
+import { DifficultyLevel, SkillMasteryRecord, StudentProfile, SubSkillId } from '../types/domain';
 
 describe('Kent 11+ Domain & Question Bank', () => {
   it('delivers valid 5-option (A-E) questions for every single Kent 11+ sub-skill', () => {
@@ -127,5 +128,31 @@ describe('Closed-Loop Adaptive Mastery Engine', () => {
     const countdown = formatExamCountdown('2027-09-09', refNow);
     expect(countdown.shortBadge).toMatch(/Sept? 2027/);
     expect(countdown.shortBadge).toContain('41 weeks left');
+  });
+
+  it('awards effort-first Brain Sparks even for missed questions and counts affordable Studio unlocks', () => {
+    const sparks = calculateSessionSparks({
+      totalQuestions: 8,
+      correctCount: 3,
+      noHintCorrectCount: 2,
+      mistakesConqueredCount: 1,
+      miniLessonsCompleted: 1,
+      levelUpsCount: 1,
+    });
+    // 8*5 effort + 3*5 right + 2*2 no-hint + 20 mistake + 25 lesson + 30 levelUp + 15 finish = 149
+    expect(sparks.effortQuestions).toBe(40);
+    expect(sparks.total).toBe(149);
+
+    const mockProfile: StudentProfile = {
+      name: 'Maya',
+      targetExamDate: '2027-09-09',
+      streakDays: 3,
+      brainSparks: 65,
+      lifetimeSparks: 65,
+      createdAt: '2026-11-28T00:00:00Z',
+      updatedAt: '2026-11-28T00:00:00Z',
+    };
+    // At 65 Sparks: Owl (40), Emerald Forest (60), Steady Thinker (30), Word Wizard (65) = 4 unlocks!
+    expect(countAffordableNewUnlocks(mockProfile)).toBe(4);
   });
 });

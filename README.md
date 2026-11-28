@@ -20,6 +20,7 @@ A responsive, offline-capable **Progressive Web App (PWA)** designed for Year 4�
   2. **Conquer My Mistakes:** Generates similar-but-fresh variations of queued mistakes to verify real understanding.
   3. **Kent Exam Simulation:** Strict countdown timers (25m English, 25m Maths, 10m NVR/VR, 8m Mixed Sprint) with question flagging and full post-exam diagnostic review.
 - **Closed-Loop Adaptive AI & Mastery Engine:** Classifies conceptual gaps vs. rushing slips, auto-promotes difficulty (Levels 1 → 5) at ≥80% unassisted accuracy, flags any pillar below the 75% Kent target benchmark, and builds a tailored **Coach's Plan** after every session (using a client-side Gemini API key or built-in Offline Starter Mode).
+- **Avatar & Theme Studio (Unlocked by Effort):** Students earn **Brain Sparks** for showing up, trying questions (even tough ones), completing mini-lessons, conquering mistakes, and leveling up—unlocking 8 sleek geometric SVG avatars, 5 colour themes, and 8 growth-mindset titles stored locally in IndexedDB.
 - **Parent Insights:** Detailed session logs, pacing metrics, conceptual vs. rushing breakdowns, and archived AI diagnostic reports.
 
 ## Getting Started

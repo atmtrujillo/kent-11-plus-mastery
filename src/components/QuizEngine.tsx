@@ -29,6 +29,11 @@ import {
 import { BuiltSessionPlan } from '../services/sessionBuilder';
 import { classifyAttemptError, recordAttemptAndUpdateMastery } from '../services/masteryEngine';
 import { diagnoseSessionAndBuildCoachPlan, generateAiMiniLesson } from '../services/geminiService';
+import {
+  SparksBreakdown,
+  awardBrainSparks,
+  calculateSessionSparks,
+} from '../services/studioService';
 import { NvrGlyphSvg, NvrPromptBoard } from './NvrVisual';
 import { MiniLessonView } from './MiniLessonView';
 
@@ -40,6 +45,7 @@ interface QuizEngineProps {
     attempts: QuestionAttempt[];
     questions: Question[];
     report: DiagnosticReport;
+    sparks: SparksBreakdown;
   }) => void;
   onExit: () => void;
 }
@@ -94,6 +100,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     new Set()
   );
   const [inScaffoldedPractice, setInScaffoldedPractice] = useState(false);
+  const [miniLessonsCompleted, setMiniLessonsCompleted] = useState(0);
+  const [mistakesConqueredCount, setMistakesConqueredCount] = useState(0);
   const [finishingSession, setFinishingSession] = useState(false);
 
   const sessionStartedRef = useRef<string>(new Date().toISOString());
@@ -208,6 +216,10 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     const updatedAttempts = [...recordedAttempts, attemptPayload];
     setRecordedAttempts(updatedAttempts);
 
+    if (isCorrect && currentQuestion.mistakeQueueId != null && hintsRevealed === 0) {
+      setMistakesConqueredCount((c) => c + 1);
+    }
+
     if (masteryRes.promotedFrom) {
       const lu = {
         subSkillId: currentQuestion.subSkillId,
@@ -284,6 +296,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
     setQuestions(merged);
     setActiveMiniLesson(null);
     setInScaffoldedPractice(true);
+    setMiniLessonsCompleted((c) => c + 1);
     // Advance straight into the first scaffolded question
     setCurrentIndex(currentIndex + 1);
     setSelectedLabel(null);
@@ -328,6 +341,18 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       pendingMistakeCount: pendingMistakes,
     });
 
+    const answeredCount = finalAttempts.filter((a) => a.chosenLabel !== null).length;
+    const noHintCorrectCount = finalAttempts.filter((a) => a.isCorrect && a.hintsUsed === 0).length;
+    const sparks = calculateSessionSparks({
+      totalQuestions: answeredCount,
+      correctCount,
+      noHintCorrectCount,
+      mistakesConqueredCount,
+      miniLessonsCompleted,
+      levelUpsCount: finalLevelUps.length,
+    });
+    await awardBrainSparks(sparks.total);
+
     const reportId = await db.diagnosticReports.add(report);
     const completedSession: StudySession = {
       id: sid || undefined,
@@ -345,6 +370,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       pillarsCovered: [...new Set(finalAttempts.map((a) => a.pillar))],
       subSkillsCovered: [...new Set(finalAttempts.map((a) => a.subSkillId))],
       levelUps: finalLevelUps,
+      sparksEarned: sparks.total,
       diagnosticReportId: reportId,
     };
 
@@ -357,6 +383,7 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       attempts: finalAttempts,
       questions,
       report: { ...report, id: reportId },
+      sparks,
     });
   };
 

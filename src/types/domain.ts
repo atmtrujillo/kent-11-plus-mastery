@@ -123,6 +123,33 @@ export interface Question {
   targetSeconds?: number;
 }
 
+export type AvatarId =
+  | 'explorer'
+  | 'fox'
+  | 'owl'
+  | 'robot'
+  | 'astronaut'
+  | 'dragon'
+  | 'knight'
+  | 'phoenix';
+
+export type ThemeId =
+  | 'indigo_quest'
+  | 'emerald_forest'
+  | 'ocean_deep'
+  | 'sunset_arcade'
+  | 'deep_space';
+
+export type TitleId =
+  | 'kent_explorer'
+  | 'steady_thinker'
+  | 'word_wizard'
+  | 'fraction_ninja'
+  | 'code_breaker'
+  | 'matrix_detective'
+  | 'mistake_crusher'
+  | 'kent_legend';
+
 export interface StudentProfile {
   id?: number;
   name: string;
@@ -130,6 +157,15 @@ export interface StudentProfile {
   yearGroup?: string; // Deprecated: retained optional for backward compatibility with older backups
   streakDays: number;
   lastActiveDate?: string;
+  // Avatar & Theme Studio (unlocked by effort)
+  brainSparks?: number; // Spendable balance
+  lifetimeSparks?: number; // Total cumulative sparks ever earned
+  avatarId?: AvatarId;
+  themeId?: ThemeId;
+  titleId?: TitleId;
+  unlockedAvatars?: AvatarId[];
+  unlockedThemes?: ThemeId[];
+  unlockedTitles?: TitleId[];
   createdAt: string;
   updatedAt: string;
 }
@@ -237,6 +273,7 @@ export interface StudySession {
   pillarsCovered: PillarId[];
   subSkillsCovered: SubSkillId[];
   levelUps: { subSkillId: SubSkillId; from: DifficultyLevel; to: DifficultyLevel }[];
+  sparksEarned?: number;
   diagnosticReportId?: number;
 }
 

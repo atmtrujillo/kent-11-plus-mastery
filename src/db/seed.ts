@@ -1,6 +1,7 @@
 import { db } from './database';
 import { SUB_SKILLS } from '../data/curriculum';
-import { SkillMasteryRecord, StudentProfile } from '../types/domain';
+import { STARTER_AVATARS, STARTER_THEMES, STARTER_TITLES } from '../data/studioCatalog';
+import { AvatarId, SkillMasteryRecord, StudentProfile } from '../types/domain';
 import { getDefaultKentExamDate } from '../utils/examDate';
 
 export async function ensureSkillMasteryInitialized(): Promise<void> {
@@ -30,7 +31,8 @@ export async function ensureSkillMasteryInitialized(): Promise<void> {
 
 export async function createOrUpdateProfile(
   name: string,
-  targetExamDate?: string
+  targetExamDate?: string,
+  starterAvatarId?: AvatarId
 ): Promise<StudentProfile> {
   const now = new Date().toISOString();
   const resolvedExamDate = targetExamDate || getDefaultKentExamDate();
@@ -40,6 +42,7 @@ export async function createOrUpdateProfile(
       ...existing,
       name: name.trim() || 'Alex',
       targetExamDate: resolvedExamDate,
+      avatarId: starterAvatarId ?? existing.avatarId ?? 'explorer',
       updatedAt: now,
     };
     await db.profiles.put(updated);
@@ -52,6 +55,14 @@ export async function createOrUpdateProfile(
     targetExamDate: resolvedExamDate,
     streakDays: 1,
     lastActiveDate: now.slice(0, 10),
+    brainSparks: 0,
+    lifetimeSparks: 0,
+    avatarId: starterAvatarId ?? 'explorer',
+    themeId: 'indigo_quest',
+    titleId: 'kent_explorer',
+    unlockedAvatars: [...STARTER_AVATARS],
+    unlockedThemes: [...STARTER_THEMES],
+    unlockedTitles: [...STARTER_TITLES],
     createdAt: now,
     updatedAt: now,
   };

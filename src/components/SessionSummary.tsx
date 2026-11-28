@@ -6,6 +6,7 @@ import {
   Clock,
   Home,
   Lightbulb,
+  Palette,
   Sparkles,
   Trophy,
   XCircle,
@@ -19,12 +20,16 @@ import {
   QuestionAttempt,
   StudySession,
 } from '../types/domain';
+import { SparksBreakdown } from '../services/studioService';
 
 interface SessionSummaryProps {
   session: StudySession;
   attempts: QuestionAttempt[];
   questions: Question[];
   report: DiagnosticReport;
+  sparks?: SparksBreakdown;
+  affordableUnlocks?: number;
+  onOpenStudio?: () => void;
   onStartRecommended: (plan: CoachPlan) => void;
   onReturnHome: () => void;
 }
@@ -34,6 +39,9 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({
   attempts,
   questions,
   report,
+  sparks,
+  affordableUnlocks = 0,
+  onOpenStudio,
   onStartRecommended,
   onReturnHome,
 }) => {
@@ -94,6 +102,58 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Brain Sparks Effort Reward Card */}
+      {sparks && sparks.total > 0 && (
+        <div className="rounded-3xl bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border-2 border-amber-300 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 text-sm font-black text-amber-900">
+              <Zap className="w-5 h-5 fill-amber-400 text-amber-600" />+{sparks.total} Brain Sparks
+              Earned for Effort!
+            </div>
+            <div className="flex flex-wrap gap-1.5 text-xs font-semibold text-amber-900/90">
+              <span className="bg-white/80 border border-amber-200 px-2.5 py-1 rounded-lg">
+                +{sparks.effortQuestions} Trying every Q
+              </span>
+              {sparks.correctBonus > 0 && (
+                <span className="bg-white/80 border border-amber-200 px-2.5 py-1 rounded-lg">
+                  +{sparks.correctBonus + sparks.noHintBonus} Accuracy
+                </span>
+              )}
+              {sparks.mistakesConqueredBonus > 0 && (
+                <span className="bg-white/80 border border-amber-200 px-2.5 py-1 rounded-lg">
+                  +{sparks.mistakesConqueredBonus} Mistakes Crushed
+                </span>
+              )}
+              {sparks.miniLessonsBonus > 0 && (
+                <span className="bg-white/80 border border-amber-200 px-2.5 py-1 rounded-lg">
+                  +{sparks.miniLessonsBonus} Mini-Lesson
+                </span>
+              )}
+              {sparks.levelUpsBonus > 0 && (
+                <span className="bg-white/80 border border-amber-200 px-2.5 py-1 rounded-lg">
+                  +{sparks.levelUpsBonus} Level-Up
+                </span>
+              )}
+              <span className="bg-white/80 border border-amber-200 px-2.5 py-1 rounded-lg">
+                +{sparks.sessionCompleteBonus} Finish Bonus
+              </span>
+            </div>
+          </div>
+
+          {onOpenStudio && (
+            <button
+              onClick={onOpenStudio}
+              className="shrink-0 px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Palette className="w-4 h-4" />
+              {affordableUnlocks > 0
+                ? `Studio (${affordableUnlocks} Unlock${affordableUnlocks > 1 ? 's' : ''} Ready!)`
+                : 'Open Studio'}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Level Ups Celebration */}
       {session.levelUps.length > 0 && (

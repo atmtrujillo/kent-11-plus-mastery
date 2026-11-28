@@ -6,6 +6,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Loader2,
+  Palette,
   Settings,
   Wifi,
   WifiOff,
@@ -29,14 +30,17 @@ import {
   buildGuidedSession,
 } from './services/sessionBuilder';
 import { hasAiEnabled } from './services/geminiService';
+import { SparksBreakdown, countAffordableNewUnlocks } from './services/studioService';
+import { getThemeById } from './data/studioCatalog';
 import { SetupModal } from './components/SetupModal';
 import { Dashboard } from './components/Dashboard';
+import { StudioView } from './components/StudioView';
 import { QuizEngine } from './components/QuizEngine';
 import { SessionSummary } from './components/SessionSummary';
 import { ParentInsights } from './components/ParentInsights';
 import { SettingsView } from './components/SettingsView';
 
-type TabId = 'student' | 'parent' | 'settings';
+type TabId = 'student' | 'studio' | 'parent' | 'settings';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -56,6 +60,7 @@ export default function App() {
     attempts: QuestionAttempt[];
     questions: Question[];
     report: DiagnosticReport;
+    sparks: SparksBreakdown;
   } | null>(null);
 
   // Initialize skill mastery rows
@@ -94,6 +99,8 @@ export default function App() {
   const needsSetup = profiles !== undefined && profiles.length === 0;
   const latestReport = reports.length > 0 ? reports[reports.length - 1] : undefined;
   const aiEnabled = isOnline && hasAiEnabled() && aiRefreshTick >= 0;
+  const activeTheme = getThemeById(profile?.themeId);
+  const affordableUnlocks = profile ? countAffordableNewUnlocks(profile) : 0;
 
   const startGuided = async (options?: { focusSubSkillId?: SubSkillId; focusPillar?: PillarId }) => {
     setCompletedSummary(null);
@@ -138,7 +145,7 @@ export default function App() {
   const inQuizFlow = Boolean(activeSessionPlan || completedSummary || buildingSession);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className={`min-h-screen ${activeTheme.pageBg} text-slate-900 flex flex-col transition-colors duration-300`}>
       {needsSetup && <SetupModal onComplete={() => setAiRefreshTick((t) => t + 1)} />}
 
       {/* Top Navigation Bar */}
@@ -165,7 +172,7 @@ export default function App() {
               </div>
             </button>
 
-            {/* Desktop Nav Toggle (Student / Parent Insights / Settings) */}
+            {/* Desktop Nav Toggle (Student / Studio / Parent Insights / Settings) */}
             <nav className="hidden sm:flex items-center gap-1 bg-slate-100 p-1 rounded-2xl">
               <button
                 onClick={() => {
@@ -180,6 +187,23 @@ export default function App() {
               >
                 <LayoutDashboard className="w-4 h-4" />
                 Student Hub
+              </button>
+              <button
+                onClick={() => {
+                  setCompletedSummary(null);
+                  setActiveTab('studio');
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  activeTab === 'studio'
+                    ? 'bg-white text-indigo-700 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Palette className="w-4 h-4" />
+                Studio
+                {affordableUnlocks > 0 && (
+                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                )}
               </button>
               <button
                 onClick={() => {
@@ -267,6 +291,12 @@ export default function App() {
             attempts={completedSummary.attempts}
             questions={completedSummary.questions}
             report={completedSummary.report}
+            sparks={completedSummary.sparks}
+            affordableUnlocks={affordableUnlocks}
+            onOpenStudio={() => {
+              setCompletedSummary(null);
+              setActiveTab('studio');
+            }}
             onStartRecommended={startRecommended}
             onReturnHome={() => {
               setCompletedSummary(null);
@@ -287,8 +317,10 @@ export default function App() {
                 onStartConquerMistakes={startConquerMistakes}
                 onStartExam={startExam}
                 onStartRecommended={startRecommended}
+                onOpenStudio={() => setActiveTab('studio')}
               />
             )}
+            {activeTab === 'studio' && <StudioView profile={profile} />}
             {activeTab === 'parent' && (
               <ParentInsights
                 sessions={sessions}
@@ -314,10 +346,10 @@ export default function App() {
 
       {/* Mobile Bottom Navigation Bar */}
       {!inQuizFlow && (
-        <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 flex items-center justify-around">
+        <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-2 flex items-center justify-around">
           <button
             onClick={() => setActiveTab('student')}
-            className={`flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl text-[11px] font-bold ${
+            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-bold ${
               activeTab === 'student' ? 'text-indigo-700 bg-indigo-50' : 'text-slate-500'
             }`}
           >
@@ -325,8 +357,20 @@ export default function App() {
             Student
           </button>
           <button
+            onClick={() => setActiveTab('studio')}
+            className={`relative flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-bold ${
+              activeTab === 'studio' ? 'text-indigo-700 bg-indigo-50' : 'text-slate-500'
+            }`}
+          >
+            <Palette className="w-5 h-5" />
+            Studio
+            {affordableUnlocks > 0 && (
+              <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-amber-500" />
+            )}
+          </button>
+          <button
             onClick={() => setActiveTab('parent')}
-            className={`flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl text-[11px] font-bold ${
+            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-bold ${
               activeTab === 'parent' ? 'text-indigo-700 bg-indigo-50' : 'text-slate-500'
             }`}
           >
@@ -335,7 +379,7 @@ export default function App() {
           </button>
           <button
             onClick={() => setActiveTab('settings')}
-            className={`flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl text-[11px] font-bold ${
+            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-bold ${
               activeTab === 'settings' ? 'text-indigo-700 bg-indigo-50' : 'text-slate-500'
             }`}
           >

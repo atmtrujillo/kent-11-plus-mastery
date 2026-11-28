@@ -9,15 +9,20 @@ import {
   CheckCircle2,
   Clock,
   Flame,
+  Palette,
   Play,
   RotateCcw,
   ShieldAlert,
   Sparkles,
   Target,
   TrendingUp,
+  Zap,
 } from 'lucide-react';
 import { EXAM_PRESETS, KENT_BENCHMARK_PERCENT, PILLARS, SUB_SKILLS, SUB_SKILL_MAP } from '../data/curriculum';
+import { getThemeById, getTitleById } from '../data/studioCatalog';
+import { countAffordableNewUnlocks, normalizeProfileStudio } from '../services/studioService';
 import { formatExamCountdown } from '../utils/examDate';
+import { AvatarBadge } from './AvatarBadge';
 import {
   CoachPlan,
   DiagnosticReport,
@@ -41,6 +46,7 @@ interface DashboardProps {
   onStartConquerMistakes: () => void;
   onStartExam: (presetId: ExamPresetId) => void;
   onStartRecommended: (plan: CoachPlan) => void;
+  onOpenStudio: () => void;
 }
 
 const STATE_BADGE: Record<
@@ -76,9 +82,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onStartConquerMistakes,
   onStartExam,
   onStartRecommended,
+  onOpenStudio,
 }) => {
   const [selectedPillarFilter, setSelectedPillarFilter] = useState<PillarId | 'all'>('all');
   const [showExamPicker, setShowExamPicker] = useState(false);
+
+  const studio = useMemo(() => normalizeProfileStudio(profile), [profile]);
+  const activeTheme = useMemo(() => getThemeById(studio.themeId), [studio.themeId]);
+  const activeTitle = useMemo(() => getTitleById(studio.titleId), [studio.titleId]);
+  const affordableUnlocks = useMemo(() => countAffordableNewUnlocks(profile), [profile]);
 
   const examCountdown = useMemo(
     () => formatExamCountdown(profile.targetExamDate),
@@ -106,48 +118,92 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div className="space-y-6 pb-20 sm:pb-10">
-      {/* Encouraging Hero Card */}
-      <section className="rounded-3xl bg-gradient-to-br from-blue-900 via-indigo-800 to-violet-800 text-white p-5 sm:p-7 shadow-lg">
+      {/* Encouraging Hero Card (Themed by Student's Studio Selection) */}
+      <section
+        className={`rounded-3xl bg-gradient-to-br ${activeTheme.heroGradient} text-white p-5 sm:p-7 shadow-lg`}
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-white/15 border border-white/20">
-                <Flame className="w-3.5 h-3.5 text-amber-300" />
-                {profile.streakDays} day streak
-              </span>
-              <span
-                className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-white/15 border border-white/20"
-                title={examCountdown.detail}
-              >
-                <Calendar className="w-3.5 h-3.5 text-sky-200" />
-                {examCountdown.shortBadge}
-              </span>
-              <span
-                className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
-                  aiEnabled
-                    ? 'bg-emerald-400/20 text-emerald-100 border-emerald-300/30'
-                    : 'bg-white/10 text-indigo-100 border-white/20'
-                }`}
-              >
-                {aiEnabled ? 'Gemini AI Tutor Active' : 'Offline Starter Mode'}
-              </span>
+          <div className="flex items-start gap-3.5 sm:gap-4">
+            <button
+              onClick={onOpenStudio}
+              className="group relative shrink-0 cursor-pointer"
+              title="Open Avatar & Theme Studio"
+            >
+              <AvatarBadge
+                avatarId={studio.avatarId}
+                size={68}
+                className="group-hover:scale-105 transition-transform drop-shadow-md"
+              />
+              {affordableUnlocks > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black flex items-center justify-center border-2 border-white shadow-sm">
+                  {affordableUnlocks}
+                </span>
+              )}
+            </button>
+
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-white/15 border border-white/20">
+                  <Flame className="w-3.5 h-3.5 text-amber-300" />
+                  {profile.streakDays} day streak
+                </span>
+                <span
+                  className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-white/15 border border-white/20"
+                  title={examCountdown.detail}
+                >
+                  <Calendar className="w-3.5 h-3.5 text-sky-200" />
+                  {examCountdown.shortBadge}
+                </span>
+                <button
+                  onClick={onOpenStudio}
+                  className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-300/35 transition-colors cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
+                  {studio.brainSparks} Sparks
+                </button>
+                <span
+                  className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
+                    aiEnabled
+                      ? 'bg-emerald-400/20 text-emerald-100 border-emerald-300/30'
+                      : 'bg-white/10 text-indigo-100 border-white/20'
+                  }`}
+                >
+                  {aiEnabled ? 'Gemini AI Tutor Active' : 'Offline Starter Mode'}
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                Hi {profile.name}!{' '}
+                <span className="text-sm sm:text-base font-bold text-white/80 align-middle">
+                  · {activeTitle.label}
+                </span>
+              </h1>
+              <p className="text-white/85 text-sm sm:text-base max-w-xl">
+                Every question earns Brain Sparks and teaches your AI coach what to practise next!
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Hi {profile.name}! Ready to level up?
-            </h1>
-            <p className="text-indigo-100 text-sm sm:text-base max-w-xl">
-              Every question teaches your AI coach what to practise next so all three Kent pillars
-              stay above the {KENT_BENCHMARK_PERCENT}% target!
-            </p>
           </div>
 
-          <button
-            onClick={() => onStartGuided()}
-            className="w-full sm:w-auto px-6 py-4 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-extrabold text-base shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer"
-          >
-            <Play className="w-5 h-5 fill-slate-950" />
-            Start Guided Session
-          </button>
+          <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
+            <button
+              onClick={() => onStartGuided()}
+              className={`w-full sm:w-auto px-6 py-4 rounded-2xl active:scale-[0.99] font-extrabold text-base shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer ${activeTheme.primaryBtn}`}
+            >
+              <Play className="w-5 h-5 fill-current" />
+              Start Guided Session
+            </button>
+            <button
+              onClick={onOpenStudio}
+              className="w-full sm:w-auto px-4 py-3.5 rounded-2xl bg-white/15 hover:bg-white/22 border border-white/25 text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              <Palette className="w-4 h-4 text-amber-300" />
+              Studio
+              {affordableUnlocks > 0 && (
+                <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black">
+                  NEW
+                </span>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Latest Coach's Plan Shortcut */}
