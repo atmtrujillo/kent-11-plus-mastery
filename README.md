@@ -6,7 +6,7 @@ A responsive, offline-capable **Progressive Web App (PWA)** designed for Year 4�
 
 ![Kent 11+ Mastery Walkthrough Demo](docs/demo.gif)
 
-> Silent HD walkthrough video (1280×800, 22s, no audio): [docs/demo.mp4](docs/demo.mp4)
+> Silent HD walkthrough video (1280×800, 25s, no audio): [docs/demo.mp4](docs/demo.mp4)
 
 ## Key Features
 
