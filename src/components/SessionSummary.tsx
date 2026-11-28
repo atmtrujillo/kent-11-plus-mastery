@@ -21,6 +21,8 @@ import {
   StudySession,
 } from '../types/domain';
 import { SparksBreakdown } from '../services/studioService';
+import { BadgeDefinition } from '../data/badgesCatalog';
+import { BadgeMedallion } from './BadgeMedallion';
 
 interface SessionSummaryProps {
   session: StudySession;
@@ -28,8 +30,10 @@ interface SessionSummaryProps {
   questions: Question[];
   report: DiagnosticReport;
   sparks?: SparksBreakdown;
+  newlyUnlockedBadges?: BadgeDefinition[];
+  badgeBonusSparks?: number;
   affordableUnlocks?: number;
-  onOpenStudio?: () => void;
+  onOpenStudio?: (tab?: 'avatars' | 'badges') => void;
   onStartRecommended: (plan: CoachPlan) => void;
   onReturnHome: () => void;
 }
@@ -40,6 +44,8 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({
   questions,
   report,
   sparks,
+  newlyUnlockedBadges = [],
+  badgeBonusSparks = 0,
   affordableUnlocks = 0,
   onOpenStudio,
   onStartRecommended,
@@ -103,6 +109,50 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({
         </div>
       </div>
 
+      {/* Newly Unlocked Resilience Badges Celebration */}
+      {newlyUnlockedBadges.length > 0 && (
+        <div className="rounded-3xl bg-gradient-to-r from-indigo-900 via-violet-800 to-purple-800 text-white p-5 sm:p-6 shadow-md space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-2 text-sm sm:text-base font-black text-amber-300">
+              <Sparkles className="w-5 h-5" />
+              New Resilience {newlyUnlockedBadges.length === 1 ? 'Badge' : 'Badges'} Unlocked!
+            </div>
+            {badgeBonusSparks > 0 && (
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold bg-amber-400 text-slate-950 px-3 py-1 rounded-full">
+                <Zap className="w-3.5 h-3.5 fill-slate-950" />+{badgeBonusSparks} Bonus Sparks
+              </span>
+            )}
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3">
+            {newlyUnlockedBadges.map((badge) => (
+              <div
+                key={badge.id}
+                className="rounded-2xl bg-white/12 border border-white/20 p-3.5 flex items-center gap-3.5"
+              >
+                <BadgeMedallion badgeId={badge.id} unlocked size={58} />
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-amber-200">
+                    {badge.category} Badge
+                  </div>
+                  <div className="font-extrabold text-base leading-tight">{badge.name}</div>
+                  <p className="text-xs text-white/85 mt-0.5 leading-snug">{badge.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {onOpenStudio && (
+            <button
+              onClick={() => onOpenStudio('badges')}
+              className="text-xs font-extrabold text-amber-200 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+            >
+              View all Resilience Badges in Studio <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Brain Sparks Effort Reward Card */}
       {sparks && sparks.total > 0 && (
         <div className="rounded-3xl bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 border-2 border-amber-300 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -143,7 +193,7 @@ export const SessionSummary: React.FC<SessionSummaryProps> = ({
 
           {onOpenStudio && (
             <button
-              onClick={onOpenStudio}
+              onClick={() => onOpenStudio('avatars')}
               className="shrink-0 px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Palette className="w-4 h-4" />

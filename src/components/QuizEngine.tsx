@@ -34,6 +34,8 @@ import {
   awardBrainSparks,
   calculateSessionSparks,
 } from '../services/studioService';
+import { checkAndAwardResilienceBadges } from '../services/badgeService';
+import { BadgeDefinition } from '../data/badgesCatalog';
 import { NvrGlyphSvg, NvrPromptBoard } from './NvrVisual';
 import { MiniLessonView } from './MiniLessonView';
 
@@ -46,6 +48,8 @@ interface QuizEngineProps {
     questions: Question[];
     report: DiagnosticReport;
     sparks: SparksBreakdown;
+    newlyUnlockedBadges: BadgeDefinition[];
+    badgeBonusSparks: number;
   }) => void;
   onExit: () => void;
 }
@@ -101,6 +105,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   );
   const [inScaffoldedPractice, setInScaffoldedPractice] = useState(false);
   const [miniLessonsCompleted, setMiniLessonsCompleted] = useState(0);
+  const [scaffoldedAttempted, setScaffoldedAttempted] = useState(0);
+  const [scaffoldedCorrect, setScaffoldedCorrect] = useState(0);
   const [mistakesConqueredCount, setMistakesConqueredCount] = useState(0);
   const [finishingSession, setFinishingSession] = useState(false);
 
@@ -218,6 +224,11 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
 
     if (isCorrect && currentQuestion.mistakeQueueId != null && hintsRevealed === 0) {
       setMistakesConqueredCount((c) => c + 1);
+    }
+
+    if (currentQuestion.source === 'scaffolded') {
+      setScaffoldedAttempted((c) => c + 1);
+      if (isCorrect) setScaffoldedCorrect((c) => c + 1);
     }
 
     if (masteryRes.promotedFrom) {
@@ -378,12 +389,22 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
       await db.sessions.put(completedSession);
     }
 
+    const bounceBackAcedThisSession =
+      miniLessonsCompleted > 0 && scaffoldedAttempted >= 3 && scaffoldedCorrect >= 3;
+    const { newlyUnlocked, bonusSparksAwarded } = await checkAndAwardResilienceBadges({
+      currentSession: completedSession,
+      currentSessionAttempts: finalAttempts,
+      bounceBackAcedThisSession,
+    });
+
     onComplete({
       session: completedSession,
       attempts: finalAttempts,
       questions,
       report: { ...report, id: reportId },
       sparks,
+      newlyUnlockedBadges: newlyUnlocked,
+      badgeBonusSparks: bonusSparksAwarded,
     });
   };
 

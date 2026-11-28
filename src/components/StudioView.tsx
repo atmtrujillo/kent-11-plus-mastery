@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
   Check,
   Lock,
+  Medal,
   Palette,
   Sparkles,
   UserCheck,
@@ -15,28 +16,43 @@ import {
   getThemeById,
   getTitleById,
 } from '../data/studioCatalog';
+import { BADGE_CATALOG } from '../data/badgesCatalog';
 import {
   normalizeProfileStudio,
   unlockOrEquipAvatar,
   unlockOrEquipTheme,
   unlockOrEquipTitle,
 } from '../services/studioService';
+import { BadgeEvaluationSnapshot, computeBadgeProgress } from '../services/badgeService';
 import { AvatarId, StudentProfile, ThemeId, TitleId } from '../types/domain';
 import { AvatarBadge } from './AvatarBadge';
+import { BadgeMedallion } from './BadgeMedallion';
+
+export type StudioTab = 'avatars' | 'themes' | 'titles' | 'badges';
 
 interface StudioViewProps {
   profile: StudentProfile;
+  badgeSnapshot: BadgeEvaluationSnapshot;
+  initialTab?: StudioTab;
 }
 
-type StudioTab = 'avatars' | 'themes' | 'titles';
-
-export const StudioView: React.FC<StudioViewProps> = ({ profile }) => {
-  const [tab, setTab] = useState<StudioTab>('avatars');
+export const StudioView: React.FC<StudioViewProps> = ({
+  profile,
+  badgeSnapshot,
+  initialTab = 'avatars',
+}) => {
+  const [tab, setTab] = useState<StudioTab>(initialTab);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
   const studio = normalizeProfileStudio(profile);
   const activeTheme = getThemeById(studio.themeId);
   const activeTitle = getTitleById(studio.titleId);
+  const unlockedBadges = profile.unlockedBadges ?? [];
+  const unlockedBadgeMap = new Map(unlockedBadges.map((b) => [b.id, b.unlockedAt]));
 
   const handleAvatarClick = async (id: AvatarId) => {
     const res = await unlockOrEquipAvatar(id);
@@ -112,12 +128,13 @@ export const StudioView: React.FC<StudioViewProps> = ({ profile }) => {
       )}
 
       {/* Category Tabs */}
-      <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs w-fit">
+      <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs w-fit">
         {(
           [
             { id: 'avatars', label: `Avatars (${studio.unlockedAvatars.length}/${AVATAR_CATALOG.length})`, icon: UserCheck },
             { id: 'themes', label: `Themes (${studio.unlockedThemes.length}/${THEME_CATALOG.length})`, icon: Palette },
             { id: 'titles', label: `Titles (${studio.unlockedTitles.length}/${TITLE_CATALOG.length})`, icon: Award },
+            { id: 'badges', label: `Badges (${unlockedBadges.length}/${BADGE_CATALOG.length})`, icon: Medal },
           ] as const
         ).map(({ id, label, icon: Icon }) => (
           <button
@@ -362,6 +379,81 @@ export const StudioView: React.FC<StudioViewProps> = ({ profile }) => {
               </div>
             );
           })}
+        </div>
+      )}
+      {/* Resilience Achievement Badges Grid */}
+      {tab === 'badges' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-indigo-50 border border-indigo-200 px-4 py-3 text-xs sm:text-sm text-indigo-950 font-medium">
+            Resilience Badges reward <strong>strategy, bouncing back from mistakes, and steady thinking</strong>—not just high scores! Every badge you unlock also awards bonus Brain Sparks.
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            {BADGE_CATALOG.map((badge) => {
+              const unlockedAt = unlockedBadgeMap.get(badge.id);
+              const isUnlocked = Boolean(unlockedAt);
+              const progress = computeBadgeProgress(badge.id, badgeSnapshot);
+
+              return (
+                <div
+                  key={badge.id}
+                  className={`rounded-3xl bg-white border-2 p-4 sm:p-5 flex items-start gap-4 transition-all ${
+                    isUnlocked
+                      ? 'border-amber-300 bg-gradient-to-br from-white to-amber-50/40 shadow-xs'
+                      : 'border-slate-200'
+                  }`}
+                >
+                  <BadgeMedallion badgeId={badge.id} unlocked={isUnlocked} size={68} />
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span
+                        className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                          badge.category === 'Resilience'
+                            ? 'bg-orange-100 text-orange-800'
+                            : badge.category === 'Strategy'
+                            ? 'bg-teal-100 text-teal-800'
+                            : 'bg-indigo-100 text-indigo-800'
+                        }`}
+                      >
+                        {badge.category}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                        <Zap className="w-3 h-3 fill-amber-500 text-amber-600" />+{badge.bonusSparks}
+                      </span>
+                    </div>
+
+                    <div>
+                      <div className="font-extrabold text-slate-900 text-base leading-snug">
+                        {badge.name}
+                      </div>
+                      <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                        {isUnlocked ? badge.description : badge.howToEarn}
+                      </p>
+                    </div>
+
+                    {isUnlocked ? (
+                      <div className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                        <Check className="w-3.5 h-3.5" />
+                        Unlocked {new Date(unlockedAt!).toLocaleDateString()}
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-indigo-500 rounded-full transition-all"
+                            style={{ width: `${Math.max(4, progress.percent)}%` }}
+                          />
+                        </div>
+                        <div className="text-[11px] font-semibold text-slate-500">
+                          Progress: {progress.label}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

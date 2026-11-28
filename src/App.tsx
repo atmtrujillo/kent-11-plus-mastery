@@ -31,10 +31,11 @@ import {
 } from './services/sessionBuilder';
 import { hasAiEnabled } from './services/geminiService';
 import { SparksBreakdown, countAffordableNewUnlocks } from './services/studioService';
+import { BadgeDefinition } from './data/badgesCatalog';
 import { getThemeById } from './data/studioCatalog';
 import { SetupModal } from './components/SetupModal';
 import { Dashboard } from './components/Dashboard';
-import { StudioView } from './components/StudioView';
+import { StudioTab, StudioView } from './components/StudioView';
 import { QuizEngine } from './components/QuizEngine';
 import { SessionSummary } from './components/SessionSummary';
 import { ParentInsights } from './components/ParentInsights';
@@ -49,6 +50,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('student');
+  const [studioTab, setStudioTab] = useState<StudioTab>('avatars');
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
   const [aiRefreshTick, setAiRefreshTick] = useState(0);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -61,6 +63,8 @@ export default function App() {
     questions: Question[];
     report: DiagnosticReport;
     sparks: SparksBreakdown;
+    newlyUnlockedBadges: BadgeDefinition[];
+    badgeBonusSparks: number;
   } | null>(null);
 
   // Initialize skill mastery rows
@@ -90,8 +94,8 @@ export default function App() {
   const masteryRecords = useLiveQuery(() => db.skillMastery.toArray(), []) ?? [];
   const sessions = useLiveQuery(() => db.sessions.toArray(), []) ?? [];
   const attempts = useLiveQuery(() => db.attempts.toArray(), []) ?? [];
-  const pendingMistakeCount =
-    useLiveQuery(() => db.mistakeQueue.where('status').equals('pending').count(), []) ?? 0;
+  const mistakeQueue = useLiveQuery(() => db.mistakeQueue.toArray(), []) ?? [];
+  const pendingMistakeCount = mistakeQueue.filter((m) => m.status === 'pending').length;
   const reports = useLiveQuery(() => db.diagnosticReports.toArray(), []) ?? [];
   const lessons = useLiveQuery(() => db.aiLessons.toArray(), []) ?? [];
 
@@ -292,9 +296,12 @@ export default function App() {
             questions={completedSummary.questions}
             report={completedSummary.report}
             sparks={completedSummary.sparks}
+            newlyUnlockedBadges={completedSummary.newlyUnlockedBadges}
+            badgeBonusSparks={completedSummary.badgeBonusSparks}
             affordableUnlocks={affordableUnlocks}
-            onOpenStudio={() => {
+            onOpenStudio={(targetTab) => {
               setCompletedSummary(null);
+              if (targetTab) setStudioTab(targetTab);
               setActiveTab('studio');
             }}
             onStartRecommended={startRecommended}
@@ -317,10 +324,24 @@ export default function App() {
                 onStartConquerMistakes={startConquerMistakes}
                 onStartExam={startExam}
                 onStartRecommended={startRecommended}
-                onOpenStudio={() => setActiveTab('studio')}
+                onOpenStudio={(targetTab) => {
+                  setStudioTab(targetTab ?? 'avatars');
+                  setActiveTab('studio');
+                }}
               />
             )}
-            {activeTab === 'studio' && <StudioView profile={profile} />}
+            {activeTab === 'studio' && (
+              <StudioView
+                profile={profile}
+                initialTab={studioTab}
+                badgeSnapshot={{
+                  sessions,
+                  attempts,
+                  masteryRecords,
+                  mistakeQueue,
+                }}
+              />
+            )}
             {activeTab === 'parent' && (
               <ParentInsights
                 sessions={sessions}
@@ -328,6 +349,7 @@ export default function App() {
                 masteryRecords={masteryRecords}
                 reports={reports}
                 lessons={lessons}
+                unlockedBadges={profile.unlockedBadges}
               />
             )}
             {activeTab === 'settings' && (

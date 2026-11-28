@@ -5,18 +5,22 @@ import {
   Brain,
   Clock,
   FileText,
+  Medal,
   Sparkles,
   TrendingUp,
   Zap,
 } from 'lucide-react';
 import { SUB_SKILL_MAP } from '../data/curriculum';
+import { BADGE_CATALOG, getBadgeById } from '../data/badgesCatalog';
 import {
   AiMiniLesson,
   DiagnosticReport,
   QuestionAttempt,
   SkillMasteryRecord,
   StudySession,
+  UnlockedBadgeRecord,
 } from '../types/domain';
+import { BadgeMedallion } from './BadgeMedallion';
 
 interface ParentInsightsProps {
   sessions: StudySession[];
@@ -24,6 +28,7 @@ interface ParentInsightsProps {
   masteryRecords: SkillMasteryRecord[];
   reports: DiagnosticReport[];
   lessons: AiMiniLesson[];
+  unlockedBadges?: UnlockedBadgeRecord[];
 }
 
 export const ParentInsights: React.FC<ParentInsightsProps> = ({
@@ -32,6 +37,7 @@ export const ParentInsights: React.FC<ParentInsightsProps> = ({
   masteryRecords,
   reports,
   lessons,
+  unlockedBadges = [],
 }) => {
   const analytics = useMemo(() => {
     const totalAttempts = attempts.length;
@@ -216,6 +222,45 @@ export const ParentInsights: React.FC<ParentInsightsProps> = ({
             ))}
           </div>
         </div>
+      </div>
+
+      {/* Resilience Milestones & Growth-Mindset Conversation Prompt */}
+      <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
+            <Medal className="w-5 h-5 text-amber-500" />
+            Resilience & Strategy Milestones ({unlockedBadges.length} / {BADGE_CATALOG.length})
+          </h2>
+          <span className="text-xs font-semibold text-slate-500">
+            Rewards effort, strategy & persistence
+          </span>
+        </div>
+        {unlockedBadges.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            No resilience badges unlocked yet. Praise effort and strategy (like using Hint 1 calmly
+            or re-trying a missed concept) rather than raw percentages!
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-2.5">
+            {unlockedBadges.map((b) => {
+              const def = getBadgeById(b.id);
+              return (
+                <div
+                  key={b.id}
+                  className="inline-flex items-center gap-2 rounded-2xl bg-slate-50 border border-slate-200 px-3 py-2"
+                >
+                  <BadgeMedallion badgeId={b.id} unlocked size={34} />
+                  <div>
+                    <div className="text-xs font-extrabold text-slate-900">{def.name}</div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(b.unlockedAt).toLocaleDateString()}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Historical AI Diagnostic Reports */}

@@ -10,7 +10,8 @@ import {
 } from '../services/masteryEngine';
 import { formatExamCountdown, getUpcomingKentSittings } from '../utils/examDate';
 import { calculateSessionSparks, countAffordableNewUnlocks } from '../services/studioService';
-import { DifficultyLevel, SkillMasteryRecord, StudentProfile, SubSkillId } from '../types/domain';
+import { evaluateEligibleNewBadges } from '../services/badgeService';
+import { DifficultyLevel, MistakeQueueItem, QuestionAttempt, SkillMasteryRecord, StudentProfile, SubSkillId } from '../types/domain';
 
 describe('Kent 11+ Domain & Question Bank', () => {
   it('delivers valid 5-option (A-E) questions for every single Kent 11+ sub-skill', () => {
@@ -154,5 +155,84 @@ describe('Closed-Loop Adaptive Mastery Engine', () => {
     };
     // At 65 Sparks: Owl (40), Emerald Forest (60), Steady Thinker (30), Word Wizard (65) = 4 unlocks!
     expect(countAffordableNewUnlocks(mockProfile)).toBe(4);
+  });
+
+  it('unlocks Resilience Badges for Steady Thinker, Bounce-Back Hero, Mistake Crusher, and NVR Detective', () => {
+    const sampleAttempts: QuestionAttempt[] = [1, 2, 3, 4, 5].map((n) => ({
+      sessionId: 1,
+      questionId: `q-${n}`,
+      pillar: 'reasoning',
+      subSkillId: 'nvr_matrices',
+      difficultyLevel: 4,
+      promptSnapshot: 'Matrix',
+      chosenLabel: 'A',
+      correctLabel: n <= 4 ? 'A' : 'B',
+      isCorrect: n <= 4,
+      timeSeconds: 28,
+      hintsUsed: 0,
+      errorType: n <= 4 ? 'none' : 'conceptual', // zero rushing slips!
+      isCheckIn: false,
+      timestamp: '2026-11-28T12:00:00Z',
+    }));
+
+    const clearedMistakes: MistakeQueueItem[] = [1, 2, 3, 4, 5].map((id) => ({
+      id,
+      subSkillId: 'math_fdp',
+      pillar: 'maths',
+      difficultyLevel: 2,
+      originalQuestion: getQuestionsForSubSkill('math_fdp', 2, 1)[0],
+      chosenWrongLabel: 'A',
+      errorType: 'conceptual',
+      timesMissed: 1,
+      timesCleared: 1,
+      status: 'cleared',
+      createdAt: '2026-11-27T10:00:00Z',
+      lastReviewedAt: '2026-11-28T12:00:00Z',
+    }));
+
+    const mastery: SkillMasteryRecord[] = [
+      {
+        subSkillId: 'nvr_matrices',
+        pillar: 'reasoning',
+        difficultyLevel: 4,
+        masteryState: 'proficient',
+        recentAccuracy: 80,
+        avgTimeSeconds: 28,
+        totalAttempts: 5,
+        correctAttempts: 4,
+        streakNoHints: 2,
+        recentResults: [],
+        lastPracticedAt: '2026-11-28T12:00:00Z',
+      },
+    ];
+
+    const unlocked = evaluateEligibleNewBadges([], {
+      sessions: [],
+      attempts: sampleAttempts,
+      masteryRecords: mastery,
+      mistakeQueue: clearedMistakes,
+      currentSessionAttempts: sampleAttempts,
+      bounceBackAcedThisSession: true,
+    });
+    const ids = unlocked.map((b) => b.id);
+    expect(ids).toContain('steady_thinker');
+    expect(ids).toContain('bounce_back_hero');
+    expect(ids).toContain('mistake_crusher');
+    expect(ids).toContain('nvr_detective');
+    expect(ids).toContain('level_climber');
+
+    // Already-owned badges must never be re-awarded
+    const secondRun = evaluateEligibleNewBadges(
+      unlocked.map((b) => ({ id: b.id, unlockedAt: '2026-11-28T12:00:00Z' })),
+      {
+        sessions: [],
+        attempts: sampleAttempts,
+        masteryRecords: mastery,
+        mistakeQueue: clearedMistakes,
+        currentSessionAttempts: sampleAttempts,
+        bounceBackAcedThisSession: true,
+      }
+    );
+    expect(secondRun).toHaveLength(0);
   });
 });

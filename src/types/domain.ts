@@ -150,6 +150,23 @@ export type TitleId =
   | 'mistake_crusher'
   | 'kent_legend';
 
+export type BadgeId =
+  | 'first_spark'
+  | 'steady_thinker'
+  | 'bounce_back_hero'
+  | 'mistake_crusher'
+  | 'hint_strategist'
+  | 'level_climber'
+  | 'nvr_detective'
+  | 'all_rounder'
+  | 'exam_finisher'
+  | 'kent_shield_keeper';
+
+export interface UnlockedBadgeRecord {
+  id: BadgeId;
+  unlockedAt: string;
+}
+
 export interface StudentProfile {
   id?: number;
   name: string;
@@ -166,6 +183,7 @@ export interface StudentProfile {
   unlockedAvatars?: AvatarId[];
   unlockedThemes?: ThemeId[];
   unlockedTitles?: TitleId[];
+  unlockedBadges?: UnlockedBadgeRecord[];
   createdAt: string;
   updatedAt: string;
 }

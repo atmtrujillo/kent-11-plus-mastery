@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Flame,
+  Medal,
   Palette,
   Play,
   RotateCcw,
@@ -19,10 +20,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { EXAM_PRESETS, KENT_BENCHMARK_PERCENT, PILLARS, SUB_SKILLS, SUB_SKILL_MAP } from '../data/curriculum';
+import { BADGE_CATALOG, getBadgeById } from '../data/badgesCatalog';
 import { getThemeById, getTitleById } from '../data/studioCatalog';
 import { countAffordableNewUnlocks, normalizeProfileStudio } from '../services/studioService';
 import { formatExamCountdown } from '../utils/examDate';
 import { AvatarBadge } from './AvatarBadge';
+import { BadgeMedallion } from './BadgeMedallion';
 import {
   CoachPlan,
   DiagnosticReport,
@@ -46,7 +49,7 @@ interface DashboardProps {
   onStartConquerMistakes: () => void;
   onStartExam: (presetId: ExamPresetId) => void;
   onStartRecommended: (plan: CoachPlan) => void;
-  onOpenStudio: () => void;
+  onOpenStudio: (tab?: 'avatars' | 'badges') => void;
 }
 
 const STATE_BADGE: Record<
@@ -125,7 +128,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5 sm:gap-4">
             <button
-              onClick={onOpenStudio}
+              onClick={() => onOpenStudio('avatars')}
               className="group relative shrink-0 cursor-pointer"
               title="Open Avatar & Theme Studio"
             >
@@ -155,7 +158,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   {examCountdown.shortBadge}
                 </span>
                 <button
-                  onClick={onOpenStudio}
+                  onClick={() => onOpenStudio('avatars')}
                   className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-300/35 transition-colors cursor-pointer"
                 >
                   <Zap className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
@@ -192,7 +195,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               Start Guided Session
             </button>
             <button
-              onClick={onOpenStudio}
+              onClick={() => onOpenStudio('avatars')}
               className="w-full sm:w-auto px-4 py-3.5 rounded-2xl bg-white/15 hover:bg-white/22 border border-white/25 text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               <Palette className="w-4 h-4 text-amber-300" />
@@ -452,6 +455,59 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+      </section>
+
+      {/* Resilience Badges Showcase Strip */}
+      <section className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <Medal className="w-5 h-5 text-amber-500" />
+              Resilience Badges ({(profile.unlockedBadges ?? []).length} / {BADGE_CATALOG.length})
+            </h2>
+            <p className="text-xs text-slate-500">
+              Earned for strategy, steady thinking, and bouncing back from tough mistakes!
+            </p>
+          </div>
+          <button
+            onClick={() => onOpenStudio('badges')}
+            className="text-xs font-extrabold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3.5 py-2 rounded-xl inline-flex items-center gap-1 cursor-pointer"
+          >
+            View All Badges <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {(profile.unlockedBadges ?? []).length === 0 ? (
+          <div className="rounded-2xl bg-slate-50 border border-dashed border-slate-300 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <BadgeMedallion badgeId="steady_thinker" unlocked={false} size={46} />
+              <div className="text-xs sm:text-sm text-slate-600">
+                Complete a session with zero rushing slips to earn{' '}
+                <strong className="text-slate-900">Steady Thinker</strong>, or crush 5 mistakes for{' '}
+                <strong className="text-slate-900">Mistake Crusher</strong>!
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-3">
+            {(profile.unlockedBadges ?? []).map((rec) => {
+              const def = getBadgeById(rec.id);
+              return (
+                <button
+                  key={rec.id}
+                  onClick={() => onOpenStudio('badges')}
+                  className="inline-flex items-center gap-2.5 rounded-2xl bg-amber-50/70 hover:bg-amber-100/70 border border-amber-200 px-3 py-2 text-left transition-colors cursor-pointer"
+                >
+                  <BadgeMedallion badgeId={rec.id} unlocked size={40} />
+                  <div>
+                    <div className="text-xs font-extrabold text-slate-900">{def.name}</div>
+                    <div className="text-[11px] font-semibold text-amber-800">{def.category}</div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </section>

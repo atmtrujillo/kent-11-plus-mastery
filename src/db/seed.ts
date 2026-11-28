@@ -63,6 +63,7 @@ export async function createOrUpdateProfile(
     unlockedAvatars: [...STARTER_AVATARS],
     unlockedThemes: [...STARTER_THEMES],
     unlockedTitles: [...STARTER_TITLES],
+    unlockedBadges: [],
     createdAt: now,
     updatedAt: now,
   };
