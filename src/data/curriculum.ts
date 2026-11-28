@@ -1,0 +1,298 @@
+import { PillarDefinition, PillarId, SubSkillDefinition, SubSkillId } from '../types/domain';
+
+export const KENT_BENCHMARK_PERCENT = 75;
+
+export const PILLARS: PillarDefinition[] = [
+  {
+    id: 'english',
+    name: 'English',
+    description: 'Comprehension, vocabulary, SPaG, spotting mistakes & sentence completion.',
+    benchmarkPercent: KENT_BENCHMARK_PERCENT,
+    accentClass: 'from-blue-600 to-indigo-600',
+    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+  },
+  {
+    id: 'maths',
+    name: 'Maths',
+    description: 'KS2 arithmetic, fractions/decimals/%, ratio, geometry & multi-step problems.',
+    benchmarkPercent: KENT_BENCHMARK_PERCENT,
+    accentClass: 'from-emerald-600 to-teal-600',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  },
+  {
+    id: 'reasoning',
+    name: 'Reasoning',
+    description: 'Verbal Reasoning (codes, analogies, series) & Non-Verbal Reasoning (shapes, matrices).',
+    benchmarkPercent: KENT_BENCHMARK_PERCENT,
+    accentClass: 'from-violet-600 to-purple-600',
+    badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
+  },
+];
+
+export const PILLAR_MAP: Record<PillarId, PillarDefinition> = {
+  english: PILLARS[0],
+  maths: PILLARS[1],
+  reasoning: PILLARS[2],
+};
+
+export const SUB_SKILLS: SubSkillDefinition[] = [
+  // English
+  {
+    id: 'eng_comprehension',
+    pillar: 'english',
+    name: 'Reading Comprehension',
+    shortName: 'Comprehension',
+    description: 'Inference, deduction, author intent and evidence from short passages.',
+    targetSeconds: 45,
+    rushingThresholdSeconds: 9,
+  },
+  {
+    id: 'eng_vocabulary',
+    pillar: 'english',
+    name: 'Vocabulary & Synonyms',
+    shortName: 'Vocabulary',
+    description: 'Synonyms, antonyms, nuanced meanings and context clues.',
+    targetSeconds: 25,
+    rushingThresholdSeconds: 5,
+  },
+  {
+    id: 'eng_spag',
+    pillar: 'english',
+    name: 'Spelling, Punctuation & Grammar',
+    shortName: 'SPaG',
+    description: 'Apostrophes, clauses, tenses, homophones and punctuation accuracy.',
+    targetSeconds: 28,
+    rushingThresholdSeconds: 6,
+  },
+  {
+    id: 'eng_spot_mistake',
+    pillar: 'english',
+    name: 'Spot-the-Mistake',
+    shortName: 'Spot Mistake',
+    description: 'Identify the exact section of a sentence containing a spelling or punctuation error.',
+    targetSeconds: 30,
+    rushingThresholdSeconds: 6,
+  },
+  {
+    id: 'eng_sentence_completion',
+    pillar: 'english',
+    name: 'Sentence Completion',
+    shortName: 'Sentences',
+    description: 'Choose the most precise word or phrase to complete meaning and grammar.',
+    targetSeconds: 28,
+    rushingThresholdSeconds: 6,
+  },
+
+  // Maths
+  {
+    id: 'math_arithmetic',
+    pillar: 'maths',
+    name: 'KS2 Arithmetic',
+    shortName: 'Arithmetic',
+    description: 'Mental & written calculations, order of operations, factors and multiples.',
+    targetSeconds: 35,
+    rushingThresholdSeconds: 7,
+  },
+  {
+    id: 'math_fdp',
+    pillar: 'maths',
+    name: 'Fractions, Decimals & Percentages',
+    shortName: 'Fractions & %',
+    description: 'Equivalence, percentages of amounts, fraction operations and reverse percentages.',
+    targetSeconds: 45,
+    rushingThresholdSeconds: 8,
+  },
+  {
+    id: 'math_ratio',
+    pillar: 'maths',
+    name: 'Ratio & Proportion',
+    shortName: 'Ratio',
+    description: 'Sharing in ratios, scaling recipes, unitary method and proportion.',
+    targetSeconds: 45,
+    rushingThresholdSeconds: 8,
+  },
+  {
+    id: 'math_geometry',
+    pillar: 'maths',
+    name: 'Geometry & Measures',
+    shortName: 'Geometry',
+    description: 'Angles, area, perimeter, coordinates, symmetry, time and unit conversions.',
+    targetSeconds: 45,
+    rushingThresholdSeconds: 8,
+  },
+  {
+    id: 'math_word_problems',
+    pillar: 'maths',
+    name: 'Multi-Step Word Problems',
+    shortName: 'Word Problems',
+    description: 'Translating real-world stories into 2–3 step calculations and algebraic thinking.',
+    targetSeconds: 55,
+    rushingThresholdSeconds: 10,
+  },
+
+  // Verbal Reasoning
+  {
+    id: 'vr_series',
+    pillar: 'reasoning',
+    track: 'vr',
+    name: 'Letter & Number Series',
+    shortName: 'Series',
+    description: 'Spotting alternating steps, differences, doubles and alphabetical jumps.',
+    targetSeconds: 35,
+    rushingThresholdSeconds: 7,
+  },
+  {
+    id: 'vr_analogies',
+    pillar: 'reasoning',
+    track: 'vr',
+    name: 'Word Analogies',
+    shortName: 'Analogies',
+    description: 'Matching relationships between pairs of words (part-whole, function, degree).',
+    targetSeconds: 28,
+    rushingThresholdSeconds: 6,
+  },
+  {
+    id: 'vr_coded_words',
+    pillar: 'reasoning',
+    track: 'vr',
+    name: 'Coded Words',
+    shortName: 'Codes',
+    description: 'Alphabet shift codes and number-to-letter cipher decoding.',
+    targetSeconds: 40,
+    rushingThresholdSeconds: 8,
+  },
+  {
+    id: 'vr_compound_words',
+    pillar: 'reasoning',
+    track: 'vr',
+    name: 'Compound Words',
+    shortName: 'Compounds',
+    description: 'Combining words from two brackets to form valid compound words.',
+    targetSeconds: 30,
+    rushingThresholdSeconds: 6,
+  },
+  {
+    id: 'vr_missing_letters',
+    pillar: 'reasoning',
+    track: 'vr',
+    name: 'Missing Letters',
+    shortName: 'Missing Letters',
+    description: 'Finding the single letter that finishes one word and starts the next.',
+    targetSeconds: 30,
+    rushingThresholdSeconds: 6,
+  },
+  {
+    id: 'vr_odd_one_out',
+    pillar: 'reasoning',
+    track: 'vr',
+    name: 'Verbal Odd One Out',
+    shortName: 'VR Odd One Out',
+    description: 'Grouping words by precise category, meaning or nuance to spot the outlier.',
+    targetSeconds: 25,
+    rushingThresholdSeconds: 5,
+  },
+
+  // Non-Verbal Reasoning
+  {
+    id: 'nvr_sequences',
+    pillar: 'reasoning',
+    track: 'nvr',
+    name: 'NVR Shape Sequences',
+    shortName: 'Sequences',
+    description: 'Tracking changes in rotation, fill, count or shape across a sequence.',
+    targetSeconds: 35,
+    rushingThresholdSeconds: 6,
+  },
+  {
+    id: 'nvr_rotations',
+    pillar: 'reasoning',
+    track: 'nvr',
+    name: 'NVR Rotations',
+    shortName: 'Rotations',
+    description: 'Identifying exact clockwise or anticlockwise turns of shapes and markers.',
+    targetSeconds: 30,
+    rushingThresholdSeconds: 6,
+  },
+  {
+    id: 'nvr_reflections',
+    pillar: 'reasoning',
+    track: 'nvr',
+    name: 'NVR Reflections',
+    shortName: 'Reflections',
+    description: 'Mirroring figures horizontally or vertically without confusing turns with flips.',
+    targetSeconds: 30,
+    rushingThresholdSeconds: 6,
+  },
+  {
+    id: 'nvr_odd_one_out',
+    pillar: 'reasoning',
+    track: 'nvr',
+    name: 'NVR Odd One Out',
+    shortName: 'NVR Odd One',
+    description: 'Finding which geometric figure breaks a shared rule of shape, fill or symmetry.',
+    targetSeconds: 30,
+    rushingThresholdSeconds: 6,
+  },
+  {
+    id: 'nvr_matrices',
+    pillar: 'reasoning',
+    track: 'nvr',
+    name: 'NVR 2x2 & 3x3 Matrices',
+    shortName: 'Matrices',
+    description: 'Solving row and column rules simultaneously to complete a grid.',
+    targetSeconds: 45,
+    rushingThresholdSeconds: 8,
+  },
+];
+
+export const SUB_SKILL_MAP: Record<SubSkillId, SubSkillDefinition> = SUB_SKILLS.reduce(
+  (acc, skill) => {
+    acc[skill.id] = skill;
+    return acc;
+  },
+  {} as Record<SubSkillId, SubSkillDefinition>
+);
+
+export const EXAM_PRESETS = [
+  {
+    id: 'kent_english_25m' as const,
+    name: 'Kent English Paper',
+    durationSeconds: 25 * 60,
+    questionCount: 25,
+    pillar: 'english' as PillarId,
+    description: '25 minutes · GL Assessment style English (Comprehension, SPaG, Vocab)',
+  },
+  {
+    id: 'kent_maths_25m' as const,
+    name: 'Kent Maths Paper',
+    durationSeconds: 25 * 60,
+    questionCount: 25,
+    pillar: 'maths' as PillarId,
+    description: '25 minutes · Arithmetic, Fractions/%, Ratio, Geometry & Word Problems',
+  },
+  {
+    id: 'kent_nvr_10m' as const,
+    name: 'NVR Timed Section',
+    durationSeconds: 10 * 60,
+    questionCount: 14,
+    pillar: 'reasoning' as PillarId,
+    track: 'nvr' as const,
+    description: '10 minutes · Fast-paced Non-Verbal Reasoning visual sub-section',
+  },
+  {
+    id: 'kent_vr_10m' as const,
+    name: 'VR Timed Section',
+    durationSeconds: 10 * 60,
+    questionCount: 15,
+    pillar: 'reasoning' as PillarId,
+    track: 'vr' as const,
+    description: '10 minutes · Verbal Reasoning series, codes, analogies & compounds',
+  },
+  {
+    id: 'kent_quick_mixed_8m' as const,
+    name: 'Quick Mixed Sprint',
+    durationSeconds: 8 * 60,
+    questionCount: 12,
+    description: '8 minutes · 4 English + 4 Maths + 4 Reasoning under exam conditions',
+  },
+];
