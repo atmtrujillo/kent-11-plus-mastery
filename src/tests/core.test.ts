@@ -8,6 +8,7 @@ import {
   rankWeakestSubSkills,
   selectRetentionCheckInSkills,
 } from '../services/masteryEngine';
+import { formatExamCountdown, getUpcomingKentSittings } from '../utils/examDate';
 import { DifficultyLevel, SkillMasteryRecord, SubSkillId } from '../types/domain';
 
 describe('Kent 11+ Domain & Question Bank', () => {
@@ -115,5 +116,16 @@ describe('Closed-Loop Adaptive Mastery Engine', () => {
 
     const checkIns = selectRetentionCheckInSkills(mockRecords, new Set(['math_fdp']), 2);
     expect(checkIns[0].subSkillId).toBe('vr_series');
+  });
+
+  it('computes upcoming Kent Test September sittings and countdown labels', () => {
+    const refNow = new Date('2026-11-28T12:00:00Z');
+    const sittings = getUpcomingKentSittings(3, refNow);
+    expect(sittings.map((s) => s.label)).toEqual(['Sep 2027', 'Sep 2028', 'Sep 2029']);
+    expect(sittings[0].isoDate).toBe('2027-09-09'); // 2nd Thursday of Sept 2027
+
+    const countdown = formatExamCountdown('2027-09-09', refNow);
+    expect(countdown.shortBadge).toMatch(/Sept? 2027/);
+    expect(countdown.shortBadge).toContain('41 weeks left');
   });
 });

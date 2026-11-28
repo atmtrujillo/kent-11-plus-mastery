@@ -126,8 +126,8 @@ export interface Question {
 export interface StudentProfile {
   id?: number;
   name: string;
-  yearGroup: 'Year 5' | 'Year 6';
-  targetExamDate?: string;
+  targetExamDate: string; // ISO date YYYY-MM-DD (e.g. second Thursday of September)
+  yearGroup?: string; // Deprecated: retained optional for backward compatibility with older backups
   streakDays: number;
   lastActiveDate?: string;
   createdAt: string;

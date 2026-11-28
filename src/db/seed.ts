@@ -1,6 +1,7 @@
 import { db } from './database';
 import { SUB_SKILLS } from '../data/curriculum';
 import { SkillMasteryRecord, StudentProfile } from '../types/domain';
+import { getDefaultKentExamDate } from '../utils/examDate';
 
 export async function ensureSkillMasteryInitialized(): Promise<void> {
   const existing = await db.skillMastery.toArray();
@@ -29,17 +30,16 @@ export async function ensureSkillMasteryInitialized(): Promise<void> {
 
 export async function createOrUpdateProfile(
   name: string,
-  yearGroup: 'Year 5' | 'Year 6',
   targetExamDate?: string
 ): Promise<StudentProfile> {
   const now = new Date().toISOString();
+  const resolvedExamDate = targetExamDate || getDefaultKentExamDate();
   const existing = await db.profiles.toCollection().first();
   if (existing && existing.id != null) {
     const updated: StudentProfile = {
       ...existing,
       name: name.trim() || 'Alex',
-      yearGroup,
-      targetExamDate,
+      targetExamDate: resolvedExamDate,
       updatedAt: now,
     };
     await db.profiles.put(updated);
@@ -49,8 +49,7 @@ export async function createOrUpdateProfile(
 
   const profile: StudentProfile = {
     name: name.trim() || 'Alex',
-    yearGroup,
-    targetExamDate,
+    targetExamDate: resolvedExamDate,
     streakDays: 1,
     lastActiveDate: now.slice(0, 10),
     createdAt: now,

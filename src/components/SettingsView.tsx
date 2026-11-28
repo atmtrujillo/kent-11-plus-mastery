@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
+  Calendar,
   CheckCircle2,
   Download,
   KeyRound,
@@ -20,6 +21,7 @@ import {
   testGeminiConnection,
 } from '../services/geminiService';
 import { StudentProfile } from '../types/domain';
+import { getDefaultKentExamDate, getUpcomingKentSittings } from '../utils/examDate';
 
 interface SettingsViewProps {
   profile: StudentProfile;
@@ -27,8 +29,11 @@ interface SettingsViewProps {
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ profile, onDataChanged }) => {
+  const sittings = useMemo(() => getUpcomingKentSittings(3), []);
   const [name, setName] = useState(profile.name);
-  const [yearGroup, setYearGroup] = useState<'Year 5' | 'Year 6'>(profile.yearGroup);
+  const [targetExamDate, setTargetExamDate] = useState<string>(
+    profile.targetExamDate || getDefaultKentExamDate()
+  );
   const [apiKey, setApiKey] = useState(getStoredApiKey());
   const [model, setModel] = useState(getStoredModel());
   const [statusMessage, setStatusMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(
@@ -41,7 +46,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ profile, onDataChang
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    await createOrUpdateProfile(name, yearGroup);
+    await createOrUpdateProfile(name, targetExamDate);
     setStatusMessage({ type: 'ok', text: 'Student profile updated!' });
     onDataChanged();
   };
@@ -150,16 +155,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ profile, onDataChang
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1">Year Group</label>
-            <select
-              value={yearGroup}
-              onChange={(e) => setYearGroup(e.target.value as 'Year 5' | 'Year 6')}
+            <label className="block text-xs font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+              Target Kent Test Date
+            </label>
+            <input
+              type="date"
+              value={targetExamDate}
+              onChange={(e) => setTargetExamDate(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold bg-white"
-            >
-              <option value="Year 5">Year 5</option>
-              <option value="Year 6">Year 6</option>
-            </select>
+            />
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-slate-500">Quick select:</span>
+          {sittings.map((sitting) => (
+            <button
+              key={sitting.isoDate}
+              type="button"
+              onClick={() => setTargetExamDate(sitting.isoDate)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                targetExamDate === sitting.isoDate
+                  ? 'bg-indigo-50 border-indigo-500 text-indigo-700'
+                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {sitting.label}
+            </button>
+          ))}
         </div>
         <button
           type="submit"

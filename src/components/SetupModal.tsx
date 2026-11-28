@@ -1,21 +1,24 @@
-import React, { useState } from 'react';
-import { KeyRound, ShieldCheck, Sparkles, WifiOff, ArrowRight } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Calendar, KeyRound, ShieldCheck, Sparkles, WifiOff, ArrowRight } from 'lucide-react';
 import { createOrUpdateProfile } from '../db/seed';
 import { setStoredApiKey } from '../services/geminiService';
+import { getUpcomingKentSittings } from '../utils/examDate';
 
 interface SetupModalProps {
   onComplete: () => void;
 }
 
 export const SetupModal: React.FC<SetupModalProps> = ({ onComplete }) => {
+  const sittings = useMemo(() => getUpcomingKentSittings(3), []);
   const [name, setName] = useState('');
-  const [yearGroup, setYearGroup] = useState<'Year 5' | 'Year 6'>('Year 5');
+  const [targetExamDate, setTargetExamDate] = useState<string>(sittings[0].isoDate);
+  const [showCustomDate, setShowCustomDate] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (useOfflineOnly: boolean) => {
     setSaving(true);
-    await createOrUpdateProfile(name.trim() || 'Explorer', yearGroup);
+    await createOrUpdateProfile(name.trim() || 'Explorer', targetExamDate);
     if (!useOfflineOnly && apiKey.trim()) {
       setStoredApiKey(apiKey.trim());
     }
@@ -50,24 +53,51 @@ export const SetupModal: React.FC<SetupModalProps> = ({ onComplete }) => {
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-bold text-slate-700 mb-1.5">Year Group</label>
-            <div className="grid grid-cols-2 gap-3">
-              {(['Year 5', 'Year 6'] as const).map((yr) => (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+                <Calendar className="w-4 h-4 text-indigo-600" />
+                Target Kent Test Sitting
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowCustomDate((v) => !v)}
+                className="text-xs font-bold text-indigo-600 hover:underline cursor-pointer"
+              >
+                {showCustomDate ? 'Use quick sittings' : 'Pick exact date'}
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              {sittings.map((sitting) => (
                 <button
-                  key={yr}
+                  key={sitting.isoDate}
                   type="button"
-                  onClick={() => setYearGroup(yr)}
-                  className={`py-3 rounded-xl border-2 font-bold text-sm transition-all cursor-pointer ${
-                    yearGroup === yr
+                  onClick={() => {
+                    setTargetExamDate(sitting.isoDate);
+                    setShowCustomDate(false);
+                  }}
+                  className={`py-3 px-2 rounded-xl border-2 font-bold text-sm transition-all cursor-pointer ${
+                    targetExamDate === sitting.isoDate
                       ? 'bg-indigo-50 border-indigo-600 text-indigo-800'
                       : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  {yr}
+                  {sitting.label}
                 </button>
               ))}
             </div>
+            {showCustomDate && (
+              <input
+                type="date"
+                value={targetExamDate}
+                onChange={(e) => setTargetExamDate(e.target.value)}
+                className="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-indigo-500"
+              />
+            )}
+            <p className="text-[11px] text-slate-500">
+              The Kent Test is taken in early September at the start of Year 6 — great whether
+              starting in Year 4, Year 5, or final summer prep.
+            </p>
           </div>
 
           <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">

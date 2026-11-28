@@ -5,6 +5,7 @@ import {
   Award,
   BookOpen,
   Brain,
+  Calendar,
   CheckCircle2,
   Clock,
   Flame,
@@ -16,6 +17,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { EXAM_PRESETS, KENT_BENCHMARK_PERCENT, PILLARS, SUB_SKILLS, SUB_SKILL_MAP } from '../data/curriculum';
+import { formatExamCountdown } from '../utils/examDate';
 import {
   CoachPlan,
   DiagnosticReport,
@@ -78,6 +80,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [selectedPillarFilter, setSelectedPillarFilter] = useState<PillarId | 'all'>('all');
   const [showExamPicker, setShowExamPicker] = useState(false);
 
+  const examCountdown = useMemo(
+    () => formatExamCountdown(profile.targetExamDate),
+    [profile.targetExamDate]
+  );
   const readiness = useMemo(() => computeKentReadiness(masteryRecords), [masteryRecords]);
   const completedSessions = useMemo(
     () =>
@@ -109,8 +115,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <Flame className="w-3.5 h-3.5 text-amber-300" />
                 {profile.streakDays} day streak
               </span>
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-white/15 border border-white/20">
-                {profile.yearGroup} · Kent 11+
+              <span
+                className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-white/15 border border-white/20"
+                title={examCountdown.detail}
+              >
+                <Calendar className="w-3.5 h-3.5 text-sky-200" />
+                {examCountdown.shortBadge}
               </span>
               <span
                 className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
